@@ -2,10 +2,10 @@ FROM alpine:3.24 AS builder
 
 RUN apk add --no-cache \
     build-base \
-    cmake \
-    linux-headers \
     c-ares-dev \
+    cmake \
     grpc-dev \
+    linux-headers \
     protobuf-dev
 
 WORKDIR /app/source
@@ -19,7 +19,13 @@ COPY ./packages/cpp/tools/packaging/. ./tools/packaging/.
 COPY ./Protos/V1/ /app/proto
 
 WORKDIR /app/builder
-RUN cmake -DCMAKE_INSTALL_PREFIX="/app/install" -DPROTO_FILES_DIR="/app/proto" -DBUILD_TEST=ON -DBUILD_CLIENT=OFF -DBUILD_WORKER=ON /app/source/ \
+RUN cmake \
+        -DCMAKE_INSTALL_PREFIX="/app/install" \
+        -DPROTO_FILES_DIR="/app/proto" \
+        -DBUILD_TEST=ON \
+        -DBUILD_CLIENT=OFF \
+        -DBUILD_WORKER=ON \
+        /app/source/ \
     && make -j "$(nproc)" install
 
 # Minimal musl runtime: binaries, shared libraries they need, no shell, no apk
