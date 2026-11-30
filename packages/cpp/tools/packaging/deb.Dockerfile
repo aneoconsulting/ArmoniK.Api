@@ -23,5 +23,15 @@ COPY packages/cpp/Packaging.cmake .
 COPY packages/cpp/Dependencies.cmake .
 
 WORKDIR /app/libarmonik/build
-RUN cmake -DDEB_DISTRO=debian${DEBIAN_VERSION} -DBUILD_SHARED_LIBS=ON -DBUILD_CLIENT:BOOL=ON -DCMAKE_BUILD_TYPE=Release -DBUILD_WORKER:BOOL=ON -DPROTO_FILES_DIR=/app/libarmonik/Protos -DCPACK_GENERATOR=DEB .. && make package -j && make clean
+RUN cmake \
+        -DDEB_DISTRO="debian${DEBIAN_VERSION}" \
+        -DBUILD_SHARED_LIBS=ON \
+        -DBUILD_CLIENT:BOOL=ON \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DBUILD_WORKER:BOOL=ON \
+        -DPROTO_FILES_DIR=/app/libarmonik/Protos \
+        -DCPACK_GENERATOR=DEB \
+        .. \
+    && make package -j \
+    && make clean
 ENTRYPOINT ["bash"]

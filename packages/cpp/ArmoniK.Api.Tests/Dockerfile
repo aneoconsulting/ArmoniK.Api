@@ -6,9 +6,11 @@ FROM alpine:3.24 AS builder
 # fetched over HTTPS from dhi.io. After the upgrade, DHI's alpine-keys package
 # provides the keys, so key rotations need no change here.
 ARG DHI_REPO=https://dhi.io/apk/alpine/v3.24/main
-RUN key="$(wget -qO- "$DHI_REPO/$(apk --print-arch)/APKINDEX.tar.gz" | tar -tzf - | sed -n 's/^\.SIGN\.RSA\.//p')" \
+# curl without -L: no redirects are followed
+RUN apk add --no-cache curl \
+    && key="$(curl -fsS "$DHI_REPO/$(apk --print-arch)/APKINDEX.tar.gz" | tar -tzf - | sed -n 's/^\.SIGN\.RSA\.//p')" \
     && test -n "$key" \
-    && wget -qO "/etc/apk/keys/$key" "https://dhi.io/keyring/$key" \
+    && curl -fsS -o "/etc/apk/keys/$key" "https://dhi.io/keyring/$key" \
     && echo "$DHI_REPO" > /etc/apk/repositories \
     && apk upgrade --no-cache --available \
     && apk add --no-cache \
