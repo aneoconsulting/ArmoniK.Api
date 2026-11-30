@@ -2,9 +2,14 @@ FROM alpine:3.24 AS builder
 
 # Docker Hardened Images apk repository: packages rebuilt from source by Docker,
 # public and free (no dhi.io login). The runtime rootfs is built from it too.
-ADD --checksum=sha256:0003d0ae2bf20db9669f784d6ccd5d52265cb1b73fdb14f5186b348b3308f0cd \
-    https://dhi.io/keyring/dhi-apk@docker-0F81AD7700D99184.rsa.pub /etc/apk/keys/
-RUN echo "https://dhi.io/apk/alpine/v3.24/main" > /etc/apk/repositories \
+# The signing key is the one named in the index signature (.SIGN.RSA.<key>),
+# fetched over HTTPS from dhi.io. After the upgrade, DHI's alpine-keys package
+# provides the keys, so key rotations need no change here.
+ARG DHI_REPO=https://dhi.io/apk/alpine/v3.24/main
+RUN key="$(wget -qO- "$DHI_REPO/$(apk --print-arch)/APKINDEX.tar.gz" | tar -tzf - | sed -n 's/^\.SIGN\.RSA\.//p')" \
+    && test -n "$key" \
+    && wget -qO "/etc/apk/keys/$key" "https://dhi.io/keyring/$key" \
+    && echo "$DHI_REPO" > /etc/apk/repositories \
     && apk upgrade --no-cache --available \
     && apk add --no-cache \
     build-base \

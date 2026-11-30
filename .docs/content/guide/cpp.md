@@ -122,7 +122,7 @@ Now you have successfully compiled the worker image for deployment in the Armoni
 
 ## Installing Pre-built DEB/RPM Packages
 
-Instead of compiling from source, you can install the ArmoniK C++ API from pre-built DEB (Debian 13) or RPM (RHEL/UBI) packages. Each format is split into two components:
+Instead of compiling from source, you can install the ArmoniK C++ API from pre-built DEB (Debian 12, Ubuntu 24.04, Debian 13) or RPM (RHEL/UBI) packages. Each format is split into two components:
 
 - **Runtime package** (`libarmonik` for both DEB and RPM): the shared libraries (`.so`) only. This is all you need to run an application linked against the ArmoniK API.
 - **Devel package** (`libarmonik-dev` on DEB, `libarmonik-devel` on RPM): headers, static archives, and CMake config/target files needed to build against the API. It depends on the runtime package.
@@ -133,22 +133,29 @@ If you only deploy applications that consume the ArmoniK API, installing the run
 
 ```bash [bash]
 cd packages/cpp/tools/packaging
-./make-deb.sh    # produces libarmonik and libarmonik-dev .deb files
+./make-deb.sh    # produces libarmonik and libarmonik-dev .deb files for Debian 12 and Debian 13
 ./make-rpm.sh    # produces libarmonik and libarmonik-devel .rpm files
 ```
 
 Each script builds a Docker image with the required build dependencies, compiles the project with the corresponding CPack generator (`DEB` or `RPM`), and copies the resulting packages to the current directory.
 
-### Installing on Debian 13
+### Installing on Debian/Ubuntu
 
-The DEB packages are built on Debian 13 and depend on its gRPC 1.51, protobuf 3.21 and abseil 20240722 packages, so they do not install on other Debian or Ubuntu releases.
+The DEB packages are built once per Debian release, and the file name says which:
+
+| Package files | Install on |
+|---|---|
+| `libarmonik-*-debian12.deb` | Debian 12, Ubuntu 24.04 |
+| `libarmonik-*-debian13.deb` | Debian 13 |
+
+Their dependencies are generated from the libraries they link (gRPC 1.51, protobuf 3.21 and the release's abseil), so `apt` refuses a package built for another release. Use `apt` rather than `dpkg -i` so that these dependencies are installed too:
 
 ```bash [bash]
-# Runtime only
-sudo dpkg -i libarmonik-*.deb
+# Runtime only (Debian 13 shown, use the debian12 files on Debian 12 and Ubuntu 24.04)
+sudo apt install ./libarmonik-[0-9]*-debian13.deb
 
 # Runtime and development files
-sudo dpkg -i libarmonik-*.deb libarmonik-dev-*.deb
+sudo apt install ./libarmonik-[0-9]*-debian13.deb ./libarmonik-dev-*-debian13.deb
 ```
 
 ### Installing on RHEL/UBI
