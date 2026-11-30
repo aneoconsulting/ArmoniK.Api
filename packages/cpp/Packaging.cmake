@@ -34,23 +34,30 @@ set(CPACK_RPM_DEVEL_PACKAGE_REQUIRES "libarmonik = ${version}-${CPACK_RPM_PACKAG
 
 # Deb options
 if("DEB" IN_LIST CPACK_GENERATOR)
+    # Distribution the packages are built for (e.g. debian13), appended to the file names
+    # so that packages built for several distributions can be published side by side
+    set(DEB_DISTRO "" CACHE STRING "Distribution the DEB packages are built for")
+    if(DEB_DISTRO)
+        set(DEB_FILE_SUFFIX "${DEB_DISTRO}")
+    else()
+        set(DEB_FILE_SUFFIX "${CMAKE_SYSTEM_NAME}")
+    endif()
     set(CPACK_DEB_COMPONENT_INSTALL ON)
     set(CPACK_DEBIAN_PACKAGE_GENERATE_SHLIBS ON)
+    # Runtime dependencies are computed by dpkg-shlibdeps from the libraries actually
+    # linked, so they match the distribution the package is built on
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS "${CMAKE_BINARY_DIR}/ArmoniK.Api.Common")
     set(CPACK_DEBIAN_PACKAGE_RELEASE 1)
     set(CPACK_DEBIAN_RUNTIME_PACKAGE_NAME "libarmonik")
-    set(CPACK_DEBIAN_RUNTIME_FILE_NAME "${CPACK_PACKAGE_NAME}-${version}-${CMAKE_SYSTEM_NAME}.deb")
+    set(CPACK_DEBIAN_RUNTIME_FILE_NAME "${CPACK_PACKAGE_NAME}-${version}-${DEB_FILE_SUFFIX}.deb")
     set(CPACK_DEBIAN_DEVEL_PACKAGE_NAME "libarmonik-dev")
-    set(CPACK_DEBIAN_DEVEL_FILE_NAME "${CPACK_PACKAGE_NAME}-dev-${version}-${CMAKE_SYSTEM_NAME}.deb")
+    set(CPACK_DEBIAN_DEVEL_FILE_NAME "${CPACK_PACKAGE_NAME}-dev-${version}-${DEB_FILE_SUFFIX}.deb")
     set(CPACK_DEBIAN_DEVEL_PACKAGE_DEPENDS "libarmonik (= ${version}-${CPACK_DEBIAN_PACKAGE_RELEASE})")
     file(READ "${CMAKE_CURRENT_SOURCE_DIR}/tools/packaging/debian/control" DEBIAN_CONTROL_FILE)
-    if(${DEBIAN_CONTROL_FILE} MATCHES "Build-Depends: ([^\r\n]*)")
+    if("${DEBIAN_CONTROL_FILE}" MATCHES "Build-Depends: ([^\r\n]*)")
         set(DEBIAN_PACKAGE_BUILDS_DEPENDS "${CMAKE_MATCH_1}")
     else ()
         message(FATAL_ERROR "Build dependencies not found in control file")
-    endif()
-    if(${DEBIAN_CONTROL_FILE} MATCHES "[^\-]Depends: ([^\r\n]*)")
-        set(CPACK_DEBIAN_RUNTIME_PACKAGE_DEPENDS "${CMAKE_MATCH_1}")
-    else ()
-        message(FATAL_ERROR "Runtime dependencies not found in control file")
     endif()
 endif()
