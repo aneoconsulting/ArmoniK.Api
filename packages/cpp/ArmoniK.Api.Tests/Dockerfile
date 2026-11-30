@@ -1,6 +1,12 @@
 FROM alpine:3.24 AS builder
 
-RUN apk add --no-cache \
+# Docker Hardened Images apk repository: packages rebuilt from source by Docker,
+# public and free (no dhi.io login). The runtime rootfs is built from it too.
+ADD --checksum=sha256:0003d0ae2bf20db9669f784d6ccd5d52265cb1b73fdb14f5186b348b3308f0cd \
+    https://dhi.io/keyring/dhi-apk@docker-0F81AD7700D99184.rsa.pub /etc/apk/keys/
+RUN echo "https://dhi.io/apk/alpine/v3.24/main" > /etc/apk/repositories \
+    && apk upgrade --no-cache --available \
+    && apk add --no-cache \
     build-base \
     c-ares-dev \
     cmake \
