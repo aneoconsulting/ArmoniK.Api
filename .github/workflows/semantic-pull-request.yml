@@ -12,7 +12,7 @@ permissions: {}
 jobs:
   main:
     permissions:
-      pull-requests: read # to analyze PRs (amannn/action-semantic-pull-request)
+      pull-requests: write # to analyze PRs (amannn/action-semantic-pull-request) and comment on them (marocchino/sticky-pull-request-comment)
       statuses: write # to mark status of analyzed PR (amannn/action-semantic-pull-request)
     name: Validate PR title
     runs-on: ubuntu-latest
