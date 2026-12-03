@@ -35,6 +35,9 @@ name: Publish Packages
 #   pr          pr      nuget.org  TestPyPI         GH Pkg SNAPSHOT  artefact            -
 #   manual      dev     nuget.org  TestPyPI         GH Pkg SNAPSHOT  artefact            crates.io
 #
+# A pull request from a fork is a dry run: it builds every package and
+# publishes nothing, since it gets no secrets and a read-only token.
+#
 # Only `release` reaches a production registry. Everything else goes to the
 # pre-release one wherever the ecosystem has a distinct one; NuGet, crates.io
 # and the C++ artefacts have none, so they are the same target carrying a
@@ -256,6 +259,7 @@ jobs:
           INPUT_ANGULAR: ${{ inputs.angular }}
           INPUT_WEB: ${{ inputs.web }}
           INPUT_RUST: ${{ inputs.rust }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           dispatch_flag() {
             case "$1" in
@@ -271,8 +275,8 @@ jobs:
 
           # Package lists come from the workflow `env` block at the top of the file.
           selected=
-          # Only a manual run can be a dry run; the other channels publish what
-          # they always published.
+          # Only a manual run or a pull request from a fork can be a dry run; the
+          # other channels publish what they always published.
           dry_run=false
 
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
@@ -322,6 +326,11 @@ jobs:
               # be a real one so that adding one there is all it takes.
               npm_tag=pr
               selected=$PR_PACKAGES
+              # A pull request from a fork gets no secrets and a read-only
+              # token: build the packages, publish nothing.
+              if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+                dry_run=true
+              fi
             else
               channel=prerelease
               npm_tag=next
