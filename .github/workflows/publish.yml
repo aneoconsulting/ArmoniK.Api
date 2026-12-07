@@ -35,6 +35,9 @@ name: Publish Packages
 #   pr          pr      nuget.org  TestPyPI         GH Pkg SNAPSHOT  artefact            -
 #   manual      dev     nuget.org  TestPyPI         GH Pkg SNAPSHOT  artefact            crates.io
 #
+# A pull request from a fork is a dry run: it builds every package and
+# publishes nothing, since it gets no secrets and a read-only token.
+#
 # Only `release` reaches a production registry. Everything else goes to the
 # pre-release one wherever the ecosystem has a distinct one; NuGet, crates.io
 # and the C++ artefacts have none, so they are the same target carrying a
@@ -68,6 +71,13 @@ name: Publish Packages
 # currently match. Changing what a pull request publishes must not change what a
 # merge to main publishes.
 env:
+  # A pull request is checked out from its head repository, which is a fork's
+  # for a pull request from a fork. The commit, not the branch: a branch name
+  # resolves when each checkout runs, so jobs could test different commits if
+  # the branch moves during the run.
+  REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+  REFERENCE: ${{ github.event.pull_request.head.sha || github.sha }}
+
   RELEASE_PACKAGES: csharp python cpp java angular web rust
   PRERELEASE_PACKAGES: csharp python cpp java angular web
   PR_PACKAGES: csharp python cpp java
@@ -202,25 +212,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
-          # The commit that triggered the run, not the merge ref and not the
-          # branch: a branch name resolves to wherever the branch stands when
-          # this step runs, so a run that waits in the queue while its branch
-          # moves builds, and names, a commit that is not its own head. Empty on
-          # every other event, which leaves the default checkout.
-          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ env.REFERENCE }}
           fetch-depth: 0
 
       # The checkout above is detached, and the version generator reads the
       # current branch name (`git rev-parse --abbrev-ref HEAD`) both as the
       # pre-release label and as the end of the commit range it counts. Detached
-      # that name is `HEAD`, which makes every pull request resolve to the same
-      # `-head.*` version. Name the pinned commit without moving it, so the
-      # generator sees the branch and the commit the run was triggered on.
+      # that name is `HEAD`, which makes every run resolve to the same `-head.*`
+      # version. Name the pinned commit after its branch without moving it. A
+      # tag push has no branch, and takes its version from the tag.
       - name: Restore the branch name
-        if: github.event_name == 'pull_request'
+        if: github.ref_type != 'tag'
         env:
-          HEAD_REF: ${{ github.head_ref }}
-        run: git checkout -B "$HEAD_REF"
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: git checkout -B "$BRANCH"
 
       - run: npm i -g --ignore-scripts pnpm@10.18.0 @antfu/ni@30.3.0
 
@@ -256,6 +262,7 @@ jobs:
           INPUT_ANGULAR: ${{ inputs.angular }}
           INPUT_WEB: ${{ inputs.web }}
           INPUT_RUST: ${{ inputs.rust }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           dispatch_flag() {
             case "$1" in
@@ -271,8 +278,8 @@ jobs:
 
           # Package lists come from the workflow `env` block at the top of the file.
           selected=
-          # Only a manual run can be a dry run; the other channels publish what
-          # they always published.
+          # Only a manual run or a pull request from a fork can be a dry run; the
+          # other channels publish what they always published.
           dry_run=false
 
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
@@ -322,6 +329,11 @@ jobs:
               # be a real one so that adding one there is all it takes.
               npm_tag=pr
               selected=$PR_PACKAGES
+              # A pull request from a fork gets no secrets and a read-only
+              # token: build the packages, publish nothing.
+              if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+                dry_run=true
+              fi
             else
               channel=prerelease
               npm_tag=next
@@ -466,11 +478,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
-          # The commit that triggered the run, not the merge ref and not the
-          # branch, which resolves to wherever it has moved by now. This is the
-          # commit the version resolved by the context job names. Empty on every
-          # other event.
-          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ env.REFERENCE }}
           fetch-depth: 0
 
       - name: Install .NET Core
@@ -524,6 +533,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ env.REFERENCE }}
           fetch-depth: 0
 
       - name: Set up Python
@@ -593,6 +604,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ env.REFERENCE }}
 
       - name: Build the package
         run: |
@@ -641,6 +655,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ env.REFERENCE }}
 
       - name: Set up Maven Central Repository
         uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 # v4
@@ -676,6 +693,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ env.REFERENCE }}
           fetch-depth: 0
 
       - name: Set up Java + GitHub Packages server
@@ -740,11 +759,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
-          # The commit that triggered the run, not the merge ref and not the
-          # branch, which resolves to wherever it has moved by now. This is the
-          # commit the version resolved by the context job names. Empty on every
-          # other event.
-          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ env.REFERENCE }}
           fetch-depth: 0
 
       # Pinned: the angular package is published from its generated `dist`
@@ -806,8 +822,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
-          # The PR head, not the merge ref or the moving branch. Empty otherwise.
-          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ env.REFERENCE }}
 
       # Stable, not the MSRV: `cargo publish --workspace` needs Cargo 1.90.
       - name: Install toolchain
@@ -853,6 +869,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ env.REFERENCE }}
           fetch-depth: 0
 
       - name: Set node
