@@ -32,5 +32,3 @@ endif()
 include("${ARMONIK_API_COMMON_LIBPATH}/cmake/ArmoniK.Api.Common/ArmoniK.Api.CommonTargets.cmake")
 
 check_required_components(ArmoniK.Api.Common)
-
-include_directories("${ARMONIK_API_COMMON_PREFIX}/include/armonik/common")

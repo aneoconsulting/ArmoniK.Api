@@ -9,5 +9,3 @@ find_dependency(ArmoniK.Api.Common CONFIG REQUIRED)
 include("${ARMONIK_API_CLIENT_LIBPATH}/cmake/ArmoniK.Api.Client/ArmoniK.Api.ClientTargets.cmake")
 
 check_required_components(ArmoniK.Api.Client)
-
-include_directories("${ARMONIK_API_CLIENT_PREFIX}/include/armonik/client")

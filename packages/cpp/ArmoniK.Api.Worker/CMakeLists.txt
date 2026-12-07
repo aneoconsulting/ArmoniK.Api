@@ -79,7 +79,8 @@ target_include_directories(${PROJECT_NAME}
                            PUBLIC
                            "$<BUILD_INTERFACE:${HEADER_FILES_DIR}>"
                            "$<BUILD_INTERFACE:${PROJECT_BUILD_DIR}>"
-                           "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+                           "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
+                           "$<INSTALL_INTERFACE:${ARMONIK_INSTALL_INCLUDE_DIR}>")
 
 set_property(TARGET ${PROJECT_NAME} PROPERTY VERSION ${version})
 set_property(TARGET ${PROJECT_NAME} PROPERTY SOVERSION ${version_major})

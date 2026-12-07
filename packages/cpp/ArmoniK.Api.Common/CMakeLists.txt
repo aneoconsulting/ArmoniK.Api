@@ -116,7 +116,8 @@ target_include_directories(${PROJECT_NAME}
                            "$<BUILD_INTERFACE:${PROJECT_BUILD_DIR}>"
                            "$<BUILD_INTERFACE:${HEADER_FILES_DIR}>"
                            "$<BUILD_INTERFACE:${fmt_SOURCE_DIR}/include>"
-                           "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+                           "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
+                           "$<INSTALL_INTERFACE:${ARMONIK_INSTALL_INCLUDE_DIR}>")
 
 # Check if the system is Red Hat for linking Abseil
 if(OS_RELEASE_CONTENT MATCHES "^(ID=|ID_LIKE=).*rhel|fedora")
