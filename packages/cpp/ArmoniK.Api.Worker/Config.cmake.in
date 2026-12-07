@@ -9,5 +9,3 @@ find_dependency(ArmoniK.Api.Common CONFIG REQUIRED)
 include("${ARMONIK_API_WORKER_LIBPATH}/cmake/ArmoniK.Api.Worker/ArmoniK.Api.WorkerTargets.cmake")
 
 check_required_components(ArmoniK.Api.Worker)
-
-include_directories("${ARMONIK_API_WORKER_PREFIX}/include/armonik/worker")
