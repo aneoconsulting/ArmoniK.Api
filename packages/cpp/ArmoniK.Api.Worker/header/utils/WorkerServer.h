@@ -3,15 +3,11 @@
  * @brief Contains the WorkerServer class, which represents the worker server for ArmoniK API.
  */
 #pragma once
-#include <atomic>
-#include <cerrno>
 #include <functional>
 #include <grpcpp/create_channel.h>
 #include <grpcpp/security/credentials.h>
 #include <memory>
 #include <mutex>
-#include <semaphore.h>
-#include <signal.h>
 #include <sstream>
 #include <thread>
 
@@ -51,20 +47,6 @@ private:
   std::shared_ptr<::grpc::Channel> channel;        ///< Shared pointer to the gRPC channel
   std::mutex mutex_;                               ///< Guards instance_server and shutdown_requested_
   bool shutdown_requested_ = false;                ///< Set by shutdown(), so that a later run() returns at once
-
-  /**
-   * @brief Semaphore posted by the termination signal handler. sem_post is async-signal-safe.
-   */
-  static sem_t &signal_semaphore() {
-    struct Semaphore {
-      sem_t sem;
-      Semaphore() { sem_init(&sem, 0, 0); }
-    };
-    static Semaphore semaphore;
-    return semaphore.sem;
-  }
-
-  static void on_termination_signal(int) { sem_post(&signal_semaphore()); }
 
 public:
   /**
@@ -135,11 +117,10 @@ public:
   }
 
   /**
-   * @brief Starts the server and blocks until shutdown() is called or the process receives SIGTERM or SIGINT.
+   * @brief Starts the server and blocks until shutdown() is called.
    *
-   * While it runs, SIGTERM and SIGINT stop the server instead of killing the process: in-flight tasks complete,
-   * then run() returns and the worker is destroyed with the WorkerServer. The previous signal handlers are
-   * restored before run() returns.
+   * The worker is destroyed with the WorkerServer. The server does not handle signals: to stop on SIGTERM, the
+   * application calls shutdown() from its own signal handling, for example a thread blocked in sigwait.
    */
   void run() {
     {
@@ -152,35 +133,7 @@ public:
         throw armonik::api::common::exceptions::ArmoniKApiException("Failed to start the worker server");
       }
     }
-
-    sem_t &semaphore = signal_semaphore();
-    struct sigaction action{};
-    struct sigaction previous_term{};
-    struct sigaction previous_int{};
-    action.sa_handler = &WorkerServer::on_termination_signal;
-    sigemptyset(&action.sa_mask);
-    sigaction(SIGTERM, &action, &previous_term);
-    sigaction(SIGINT, &action, &previous_int);
-
-    std::atomic<bool> stopped{false};
-    std::thread watcher([this, &semaphore, &stopped] {
-      while (sem_wait(&semaphore) == -1 && errno == EINTR) {
-      }
-      if (!stopped) {
-        logger.info("Termination signal received, shutting down the worker server");
-        shutdown();
-      }
-    });
-
     instance_server->Wait();
-
-    stopped = true;
-    sem_post(&semaphore);
-    watcher.join();
-    sigaction(SIGTERM, &previous_term, nullptr);
-    sigaction(SIGINT, &previous_int, nullptr);
-    while (sem_trywait(&semaphore) == 0) {
-    }
   }
 
   /**
