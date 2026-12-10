@@ -1,3 +1,4 @@
+#include "utils/string_view.h"
 #include <formatter.h>
 #include <gtest/gtest.h>
 #include <logger/logger.h>

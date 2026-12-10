@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "level.h"
+#include "utils/string_view.h"
 
 namespace armonik {
 namespace api {

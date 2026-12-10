@@ -1,7 +1,7 @@
 #pragma once
+#include "utils/string_view.h"
 #include <future>
 #include <string>
-#include <utils/string_view.h>
 
 #include "agent_common.pb.h"
 #include "agent_service.grpc.pb.h"

@@ -1,5 +1,6 @@
 #pragma once
 #include "GrpcSocketType.h"
+#include "utils/string_view.h"
 #include <sstream>
 #include <utils/Configuration.h>
 

@@ -11,6 +11,7 @@
 #include "fwd.h"
 #include "level.h"
 #include "local_logger.h"
+#include "utils/string_view.h"
 
 namespace armonik {
 namespace api {

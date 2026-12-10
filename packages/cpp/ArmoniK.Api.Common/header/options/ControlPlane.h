@@ -2,6 +2,7 @@
 #define ARMONIK_API_CONTROLPLANE_H
 
 #include "utils/Configuration.h"
+#include "utils/string_view.h"
 #include <cmath>
 #include <google/protobuf/duration.pb.h>
 

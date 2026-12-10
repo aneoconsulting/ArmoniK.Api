@@ -1,7 +1,7 @@
 #include "utils/Utils.h"
+#include "utils/string_view.h"
 #include <cmath>
 #include <iomanip>
-#include <utils/string_view.h>
 
 namespace armonik {
 namespace api {

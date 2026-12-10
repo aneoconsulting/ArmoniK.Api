@@ -1,8 +1,8 @@
+#include "utils/string_view.h"
 #include <curl/curl.h>
 #include <grpcpp/create_channel.h>
 #include <gtest/gtest.h>
 #include <simdjson.h>
-#include <utils/string_view.h>
 
 #include "common.h"
 #include "exceptions/ArmoniKApiException.h"

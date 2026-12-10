@@ -3,6 +3,7 @@
 #include "gmock/gmock.h"
 
 #include "logger/writer.h"
+#include "utils/string_view.h"
 
 class MockWriter : public armonik::api::common::logger::IWriter {
 public:
