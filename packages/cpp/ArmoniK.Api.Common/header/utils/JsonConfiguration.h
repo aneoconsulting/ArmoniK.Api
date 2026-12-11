@@ -4,6 +4,7 @@
  * @brief Definition of a JSON configuration class that inherits from Configuration.
  */
 #include "utils/Configuration.h"
+#include "utils/string_view.h"
 
 namespace armonik {
 namespace api {

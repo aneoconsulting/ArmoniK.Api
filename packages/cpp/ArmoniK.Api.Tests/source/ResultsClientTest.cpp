@@ -8,6 +8,7 @@
 #include "results/ResultsClient.h"
 #include "results_service.grpc.pb.h"
 #include "sessions/SessionsClient.h"
+#include "utils/string_view.h"
 
 using Logger = armonik::api::common::logger::Logger;
 

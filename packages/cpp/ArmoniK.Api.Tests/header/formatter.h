@@ -3,6 +3,7 @@
 #include "gmock/gmock.h"
 
 #include "logger/formatter.h"
+#include "utils/string_view.h"
 
 class MockFormatter : public armonik::api::common::logger::IFormatter {
 public:
