@@ -7,6 +7,7 @@
 #include <grpcpp/create_channel.h>
 #include <grpcpp/security/credentials.h>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <thread>
 
@@ -39,10 +40,13 @@ public:
   common::logger::Logger logger;
 
 private:
+  std::unique_ptr<::grpc::Service> service_; ///< Registered worker service, declared first to outlive the server
   ::grpc::ServerBuilder builder_;
   ::grpc::ChannelArguments channel_arguments_;
   std::unique_ptr<::grpc::Server> instance_server; ///< Unique pointer to the gRPC server instance
   std::shared_ptr<::grpc::Channel> channel;        ///< Shared pointer to the gRPC channel
+  std::mutex mutex_;                               ///< Guards instance_server and shutdown_requested_
+  bool shutdown_requested_ = false;                ///< Set by shutdown(), so that a later run() returns at once
 
 public:
   /**
@@ -105,16 +109,44 @@ public:
   template <class Worker, typename... Args>
   static std::shared_ptr<WorkerServer> create(common::utils::Configuration configuration, Args &&...args) {
     auto worker_server = std::make_shared<WorkerServer>(std::move(configuration));
-    worker_server->builder_.RegisterService(
-        new Worker(Agent::NewStub(worker_server->channel), static_cast<Args &&>(args)...));
+    worker_server->service_.reset(new Worker(Agent::NewStub(worker_server->channel), static_cast<Args &&>(args)...));
+    worker_server->builder_.RegisterService(worker_server->service_.get());
     worker_server->logger.info("Finish to register new worker");
 
     return worker_server;
   }
 
+  /**
+   * @brief Starts the server and blocks until shutdown() is called.
+   *
+   * The worker is destroyed with the WorkerServer. The server does not handle signals: to stop on SIGTERM, the
+   * application calls shutdown() from its own signal handling, for example a thread blocked in sigwait.
+   */
   void run() {
-    instance_server = builder_.BuildAndStart();
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      if (shutdown_requested_) {
+        return;
+      }
+      instance_server = builder_.BuildAndStart();
+      if (!instance_server) {
+        throw armonik::api::common::exceptions::ArmoniKApiException("Failed to start the worker server");
+      }
+    }
     instance_server->Wait();
+  }
+
+  /**
+   * @brief Stops the server: waits for in-flight tasks to complete, then makes run() return.
+   *
+   * Thread-safe. Must not be called from a task, as it waits for that task to complete.
+   */
+  void shutdown() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    shutdown_requested_ = true;
+    if (instance_server) {
+      instance_server->Shutdown();
+    }
   }
 };
 } // namespace worker
