@@ -17,7 +17,7 @@
     "eslint-plugin-import": "^2.30.0",
     "eslint-plugin-n": "^17.10.2",
     "eslint-plugin-promise": "^6.6.0",
-    "glob": "^10.4.5",
+    "glob": "^14.0.0",
     "jiti": "^1.21.6",
     "pathe": "^1.1.2",
     "tslib": "^2.7.0",
