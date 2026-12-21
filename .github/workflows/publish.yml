@@ -238,7 +238,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4
         with:
-          node-version: 24
+          node-version: 24.24.0
 
       # A tagged release publishes the version committed in the repository, so
       # the two must agree before anything reaches a registry. Only a push can
@@ -485,7 +485,7 @@ jobs:
       - name: Install .NET Core
         uses: actions/setup-dotnet@3951f0dfe7a07e2313ec93c75700083e2005cbab # v4
         with:
-          dotnet-version: 6.x
+          dotnet-version: 6.0.428
 
       - name: Build the package
         run: dotnet build ${{ matrix.package }} -c Release
@@ -543,7 +543,7 @@ jobs:
         # runner's own Python is used, which is 3.14 on ubuntu-26.04.
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12'
+          python-version: '3.15.3'
 
       # Without RELEASE the version generator appends the run number, which is
       # what makes edge and dev builds unique.
@@ -771,7 +771,7 @@ jobs:
 
       - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4
         with:
-          node-version: 24
+          node-version: 24.24.0
           cache: pnpm
           registry-url: https://registry.npmjs.org/
 
@@ -876,7 +876,7 @@ jobs:
       - name: Set node
         uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4
         with:
-          node-version: 24
+          node-version: 24.24.0
 
       - run: npx --ignore-scripts changelogithub@15.0.4
         env:
